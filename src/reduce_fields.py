@@ -75,6 +75,10 @@ def get_subdomain(cubes,west=None,east=None,south=None,north=None,bottom=None,to
     Select subdomain:
     1. For 1D coordinates use cube.extract to subset the cube.
     2. For 2D auxillary coordinates, mask points outside of the subdomain.
+
+    Note that Iris thinks a coordinate is "equal to" a particular value if the relevant 
+    coordinate range (between the two bounds) straddles the target value. To avoid missing
+    parts of the model we use < and >=.
     '''
     
     constraints=[]
@@ -99,7 +103,7 @@ def get_subdomain(cubes,west=None,east=None,south=None,north=None,bottom=None,to
         
     if west is not None:
         if lons is None:
-            longitude_constraint = iris.Constraint(longitude=lambda cell: cell > west)
+            longitude_constraint = iris.Constraint(longitude=lambda cell: cell >= west)
             cubes = [cube.extract(longitude_constraint) for cube in cubes]
             constraints.append(longitude_constraint)
         else:
@@ -112,10 +116,10 @@ def get_subdomain(cubes,west=None,east=None,south=None,north=None,bottom=None,to
             constraints.append(longitude_constraint)
         else:
             for cube in cubes:
-                cube.data[:] = ma.masked_where(lons > east, cube.data[:])
+                cube.data[:] = ma.masked_where(lons >= east, cube.data[:])
     if south is not None:
         if lats is None:
-            latitude_constraint = iris.Constraint(latitude=lambda cell: cell > south)
+            latitude_constraint = iris.Constraint(latitude=lambda cell: cell >= south)
             cubes = [cube.extract(latitude_constraint) for cube in cubes]
             constraints.append(latitude_constraint)
         else:
@@ -128,13 +132,13 @@ def get_subdomain(cubes,west=None,east=None,south=None,north=None,bottom=None,to
             constraints.append(latitude_constraint)
         else:
             for cube in cubes:
-                cube.data[:] = ma.masked_where(lats > north, cube.data[:])
+                cube.data[:] = ma.masked_where(lats >= north, cube.data[:])
     if bottom is not None:
         depth_constraint = iris.Constraint(depth=lambda cell: cell < bottom)
         cubes = [cube.extract(depth_constraint) for cube in cubes]
         constraints.append(depth_constraint)
     if top is not None:
-        depth_constraint = iris.Constraint(depth=lambda cell: cell > top)
+        depth_constraint = iris.Constraint(depth=lambda cell: cell >= top)
         cubes = [cube.extract(depth_constraint) for cube in cubes]
         constraints.append(depth_constraint)
 
